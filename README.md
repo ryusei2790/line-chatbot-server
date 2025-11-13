@@ -35,6 +35,10 @@ LINE_CHANNEL_SECRET=your_line_channel_secret
 # Dify API Configuration
 DIFY_API_KEY=your_dify_api_key
 DIFY_API_URL=https://api.dify.ai/v1
+
+# Optional Workflow Inputs
+DIFY_DEFAULT_TO_MAIL=recipient@example.com
+DIFY_DEFAULT_INPUTS={"language":"ja"}
 ```
 
 ### 2. LINE Developers設定
@@ -51,6 +55,16 @@ DIFY_API_URL=https://api.dify.ai/v1
 1. [Dify](https://dify.ai/)でアカウントを作成
 2. Chat Botを作成
 3. API Keyを発行
+
+#### Dify Workflow入力の扱い
+
+DifyでInput Formを必須にしている場合（例: `toMail`）は、以下のいずれかを設定してWebhookに値を渡します。
+
+- `.env.local` / Vercel環境変数で `DIFY_DEFAULT_TO_MAIL` を指定
+- `.env.local` / Vercel環境変数で `DIFY_DEFAULT_INPUTS` にJSON文字列を設定（例: `{"language":"ja","toMail":"foo@example.com"}`）
+- LINEメッセージ本文にメールアドレスを含める（最初に検出したメールアドレスを`toMail`に利用）
+
+これにより、Dify Workflowで必須となっているInput Formに自動で値が補充され、`toMail is required` エラーを防げます。
 
 ### 4. 開発環境の起動
 
@@ -102,6 +116,8 @@ Vercel Dashboard → Settings → Environment Variablesで以下を追加：
 - `LINE_CHANNEL_SECRET`
 - `DIFY_API_KEY`
 - `DIFY_API_URL`
+- `DIFY_DEFAULT_TO_MAIL`（Workflowで宛先メールが必須の場合）
+- `DIFY_DEFAULT_INPUTS`（Workflowの追加入力をJSON文字列で渡す場合）
 
 ## プロジェクト構造
 
@@ -192,6 +208,16 @@ LINE Webhookイベントを受信するエンドポイント
 - `DIFY_API_KEY`が正しいか確認
 - Dify側でAPI Keyが有効か確認
 - API使用制限に達していないか確認
+- Workflowで必須のInput Formがある場合は `DIFY_DEFAULT_TO_MAIL` などで値を補完
+
+### LINE Messaging API エラー
+
+**エラー:** `Authentication failed. Confirm that the access token in the authorization header is valid.`
+
+**解決方法:**
+- LINE Developers Consoleでチャネルアクセストークンを再発行
+- `LINE_CHANNEL_ACCESS_TOKEN` を最新の値に更新
+- Messaging APIのLong-livedチャネルアクセストークンを利用
 
 ### 環境変数が読み込まれない
 

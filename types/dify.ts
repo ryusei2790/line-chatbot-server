@@ -13,6 +13,7 @@ export interface DifyClientOptions {
 export interface DifySimpleChatRequest {
   message: string;
   userId: string;
+  inputs?: Record<string, any>;
 }
 
 // Simple Chat Response

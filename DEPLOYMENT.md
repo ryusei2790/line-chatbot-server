@@ -90,6 +90,8 @@ git push -u origin main
 | `LINE_CHANNEL_SECRET` | あなたのLINE Channel Secret | Production |
 | `DIFY_API_KEY` | あなたのDify API Key | Production |
 | `DIFY_API_URL` | `https://api.dify.ai/v1` | Production |
+| `DIFY_DEFAULT_TO_MAIL` | （任意）Workflowで固定の宛先メールが必要な場合 | Production |
+| `DIFY_DEFAULT_INPUTS` | （任意）JSON文字列でWorkflowの追加入力を渡す場合 | Production |
 
 4. 「Save」をクリック
 
@@ -107,6 +109,12 @@ vercel env add DIFY_API_KEY
 
 vercel env add DIFY_API_URL
 # 値: https://api.dify.ai/v1
+
+vercel env add DIFY_DEFAULT_TO_MAIL
+# Workflowで固定の宛先を使う場合のみ設定
+
+vercel env add DIFY_DEFAULT_INPUTS
+# JSON文字列 (例: {"language":"ja","toMail":"foo@example.com"})
 ```
 
 ## ステップ4: 再デプロイ
@@ -186,7 +194,7 @@ POST /api/line/webhook 200
 
 ### エラー: "Failed to reply to LINE"
 
-**原因**: LINE Channel Access Tokenが間違っているか期限切れ
+**原因**: LINE Channel Access Tokenが間違っているか期限切れ（ログには `Authentication failed. Confirm that the access token in the authorization header is valid.` と表示）
 
 **解決方法**:
 1. LINE Developers Console で Channel Access Token を確認
@@ -203,6 +211,7 @@ POST /api/line/webhook 200
 2. 必要であれば再発行
 3. Vercelの環境変数 `DIFY_API_KEY` を更新
 4. 再デプロイ
+5. WorkflowのInput Form（例: `toMail`）が必須の場合は `DIFY_DEFAULT_TO_MAIL` や `DIFY_DEFAULT_INPUTS` を設定、またはLINEメッセージにメールアドレスを含める
 
 ### Webhookが応答しない
 

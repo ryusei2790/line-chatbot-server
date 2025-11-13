@@ -12,14 +12,56 @@ import {
 } from '@/types/line';
 import { createDifyClient } from '@/lib/dify/client';
 
+interface AppConfig {
+  lineAccessToken: string;
+  lineChannelSecret: string;
+  difyApiKey: string;
+  difyApiUrl: string;
+  difyDefaultInputs: Record<string, any>;
+  difyDefaultToMail?: string;
+}
+
+function parseJsonInputs(
+  value: string | undefined,
+  envName: string
+): Record<string, any> {
+  if (!value) {
+    return {};
+  }
+
+  try {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error(`${envName} must be a JSON object`);
+    }
+    return parsed as Record<string, any>;
+  } catch (error: any) {
+    throw new Error(
+      `Invalid JSON in ${envName}: ${error?.message || 'Unknown error'}`
+    );
+  }
+}
+
+function extractEmailAddress(text: string): string | null {
+  const match = text.match(
+    /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/
+  );
+  return match ? match[0] : null;
+}
+
 /**
  * 環境変数から設定を取得
  */
-function getConfig() {
+function getConfig(): AppConfig {
   const lineAccessToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
   const lineChannelSecret = process.env.LINE_CHANNEL_SECRET;
   const difyApiKey = process.env.DIFY_API_KEY;
   const difyApiUrl = process.env.DIFY_API_URL || 'https://api.dify.ai/v1';
+  const difyDefaultInputs = parseJsonInputs(
+    process.env.DIFY_DEFAULT_INPUTS,
+    'DIFY_DEFAULT_INPUTS'
+  );
+  const difyDefaultToMail = process.env.DIFY_DEFAULT_TO_MAIL?.trim();
 
   if (!lineAccessToken || !lineChannelSecret || !difyApiKey) {
     throw new Error('Missing required environment variables');
@@ -30,6 +72,8 @@ function getConfig() {
     lineChannelSecret,
     difyApiKey,
     difyApiUrl,
+    difyDefaultInputs,
+    difyDefaultToMail,
   };
 }
 
@@ -126,12 +170,27 @@ export async function POST(request: NextRequest) {
           const userMessage = textMessage.text;
           const lineUserId = messageEvent.source.userId || 'unknown';
           const replyToken = messageEvent.replyToken;
+          const difyInputs: Record<string, any> = {
+            ...config.difyDefaultInputs,
+          };
+
+          if (config.difyDefaultToMail && !difyInputs.toMail) {
+            difyInputs.toMail = config.difyDefaultToMail;
+          }
+
+          const emailFromMessage = extractEmailAddress(userMessage);
+          if (emailFromMessage) {
+            difyInputs.toMail = emailFromMessage;
+          }
+
+          const hasInputs = Object.keys(difyInputs).length > 0;
 
           try {
             // Dify にメッセージを送信
             const difyResponse = await difyClient.sendMessage({
               message: userMessage,
               userId: lineUserId,
+              inputs: hasInputs ? difyInputs : undefined,
             });
 
             // LINE に返信

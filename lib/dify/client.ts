@@ -32,7 +32,7 @@ export class DifyClient {
       query: request.message,
       user: request.userId,
       response_mode: 'blocking',
-      inputs: {},
+      inputs: request.inputs ?? {},
     };
 
     const response = await this.chat(chatRequest);
