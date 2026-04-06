@@ -1,0 +1,45 @@
+# =============================================================================
+# docker-compose.yml — 開発環境用 Docker Compose 設定
+# 使い方: docker compose up
+# =============================================================================
+
+services:
+  app:
+    # Dockerfile の development ステージを使用
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+
+    # コンテナ名
+    container_name: line-chatbot-server
+
+    # ホストの 3000 番ポートをコンテナの 3000 番ポートにマッピング
+    ports:
+      - "3000:3000"
+
+    # ソースコードをマウントしてホットリロードを有効化
+    volumes:
+      - .:/app
+      # node_modules はコンテナ内のものを使用（ホスト側で上書きしない）
+      - /app/node_modules
+      # .next ビルドキャッシュもコンテナ内で管理
+      - /app/.next
+
+    # 環境変数は .env.local ファイルから読み込む
+    env_file:
+      - .env.local
+
+    # 環境変数の直接指定（.env.local で上書き可能）
+    environment:
+      - NODE_ENV=development
+      # Next.js のホットリロードを Docker 内でも有効にする
+      - WATCHPACK_POLLING=true
+
+    # DNS を明示指定（コンテナ内からの名前解決に使用）
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+
+    # コンテナが落ちた場合に自動再起動
+    restart: unless-stopped

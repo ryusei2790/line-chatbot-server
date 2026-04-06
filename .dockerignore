@@ -1,0 +1,38 @@
+# =============================================================================
+# .dockerignore — Docker ビルド時に除外するファイル
+# =============================================================================
+
+# 依存関係（コンテナ内で再インストールする）
+node_modules
+
+# Next.js ビルドキャッシュ
+.next
+
+# 環境変数ファイル（docker-compose の env_file で別途読み込む）
+.env*
+
+# Git 関連
+.git
+.gitignore
+
+# エディタ・IDE
+.vscode
+.idea
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# ログ
+npm-debug.log*
+yarn-debug.log*
+
+# Docker 設定自身（再帰的なコピーを避ける）
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# ドキュメント
+*.md
+docs/
